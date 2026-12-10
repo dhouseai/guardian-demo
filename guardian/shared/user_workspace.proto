@@ -1,0 +1,307 @@
+// component: shared_mimo_hub
+// role: consumer_identity_and_workspace_contract_schema
+// consumes: none
+// produces: user_workspace_protobuf_classes
+// db_role: none
+
+syntax = "proto3";
+package hera.consumer.v1;
+
+enum UserRole {
+    USER_ROLE_UNSPECIFIED = 0;
+    USER_ROLE_CONSUMER = 1;
+    USER_ROLE_DEVELOPER = 2;
+    USER_ROLE_TENANT_ADMIN = 3;
+}
+
+enum MemoryRecordType {
+    MEMORY_RECORD_TYPE_UNSPECIFIED = 0;
+    MEMORY_RECORD_TYPE_FACT = 1;
+    MEMORY_RECORD_TYPE_EVENT = 2;
+    MEMORY_RECORD_TYPE_INSTRUCTION = 3;
+    MEMORY_RECORD_TYPE_PREFERENCE = 4;
+}
+
+message MemoryRecordProto {
+    string record_id = 1;
+    MemoryRecordType type = 2;
+    string content = 3;
+    repeated string source_message_ids = 4;
+    uint32 priority_score = 5;
+    int64 created_at_ms = 6;
+    int64 updated_at_ms = 7;
+    string reconciliation_state = 8;
+    string metadata_json = 9;
+}
+
+message CapabilityScope {
+    repeated string permitted_tools = 1;
+    uint64 max_tokens_per_call = 2;
+    bool allow_file_system_write = 3;
+    bool allow_external_network = 4;
+}
+
+message WorkspaceQuota {
+    uint64 max_storage_bytes = 1;
+    uint32 max_concurrent_runs = 2;
+    uint32 max_memory_records = 3;
+}
+
+message UserProfile {
+    string user_id = 1;
+    string tenant_id = 2;
+    string email = 3;
+    string password_hash = 4;
+    UserRole role = 5;
+    CapabilityScope capabilities = 6;
+    int64 created_at_unix = 7;
+    int64 updated_at_unix = 8;
+    bool is_active = 9;
+}
+
+message UserWorkspaceState {
+    string user_id = 1;
+    string tenant_id = 2;
+    string workspace_path = 3;
+    string db_path = 4;
+    int64 total_runs_executed = 5;
+    int64 storage_bytes_used = 6;
+    int64 last_active_unix = 7;
+    WorkspaceQuota quota = 8;
+}
+
+// UserContext and ATDPHeader were reshaped once, during HERA-017-SUB-0,
+// reusing field numbers 3-4 (UserContext) and 4 (ATDPHeader) for
+// differently-typed fields than an earlier HERA-016 placeholder draft had
+// assigned them. That is only safe because neither message had a single
+// caller, test, or persisted byte anywhere in this repo at the time
+// (verified by grep before the change) — no `reserved` is needed for a
+// shape that was never actually serialized anywhere. From HERE ON,
+// treat both messages as real and in use: any future field change must
+// add a new field number and `reserved` the old one, not reuse it.
+message UserContext {
+    string user_id = 1;
+    string tenant_id = 2;
+    string session_id = 3;
+    string email = 4;
+    repeated string roles = 5;
+}
+
+message ATDPHeader {
+    string trajectory_id = 1;
+    UserContext context = 2;
+    string model_id = 3;
+    int64 timestamp_epoch_ms = 4;
+    bool pii_redacted = 5;
+    string execution_envelope_version = 6;
+}
+
+message PIIRedactionReport {
+    int32 items_redacted_count = 1;
+    repeated string redacted_categories = 2;
+    int64 processing_time_us = 3;
+}
+
+message ATDPStepEvent {
+    ATDPHeader header = 1;
+    int32 step_number = 2;
+    string observation_raw = 3;
+    string observation_redacted = 4;
+    string hidden_thought = 5;
+    string action_name = 6;
+    string action_payload_json = 7;
+    string action_outcome_json = 8;
+    double scalar_reward = 9;
+    string metadata_json = 10;
+    PIIRedactionReport redaction_report = 11;
+}
+
+// ---------------------------------------------------------------------------
+// HERA-022: Procedural Graph steering, MATM reranking, rejection memory.
+// proto3 has no field defaults: a zero k_hops / top_k means "use the
+// server default" (2 and 3 respectively), applied in guardian/shared/.
+// ---------------------------------------------------------------------------
+
+message ProceduralGraphNode {
+    string node_id = 1;
+    string node_type = 2;  // ACTION | DECISION_HUB | TERMINAL_STATE
+    repeated string predecessor_nodes = 3;
+    repeated string successor_nodes = 4;
+    string step_constraint = 5;
+}
+
+message SubgraphGuidanceRequest {
+    string tenant_id = 1;
+    string user_id = 2;
+    string session_id = 3;
+    string active_node_id = 4;
+    int32 k_hops = 5;
+    string current_observation = 6;
+}
+
+message MATMTrajectoryChunk {
+    string chunk_id = 1;
+    string session_id = 2;
+    string sliding_window_key = 3;
+    string producer_agent_id = 4;
+    float producer_aai_score = 5;  // 0.0 - 100.0
+    float prm_scalar_reward = 6;   // -1.0 - +1.0
+    float ltrt_rerank_score = 7;
+    string step_content = 8;
+}
+
+message SubgraphGuidanceResponse {
+    string synthesized_guidance = 1;  // truncated to L_obs = 4000 chars
+    bool matm_retrieval_triggered = 2;
+    repeated MATMTrajectoryChunk retrieved_chunks = 3;
+    float planner_confidence = 4;
+}
+
+message MATMRerankRequest {
+    string query_context = 1;
+    repeated MATMTrajectoryChunk candidate_chunks = 2;
+    int32 top_k = 3;
+}
+
+message MATMRerankResponse {
+    repeated MATMTrajectoryChunk ranked_chunks = 1;
+}
+
+// No caller-supplied target path: the gateway resolves the per-tenant
+// graph file itself (a client-chosen path would be an arbitrary write).
+message GraphMutationProposal {
+    string proposal_id = 1;
+    string proposed_delta_json = 2;
+    string proposing_agent_id = 3;
+}
+
+message MutationCheckReport {
+    string proposal_id = 1;
+    bool is_accepted = 2;
+    float combined_similarity_score = 3;
+    string rejection_reason = 4;
+    int64 timestamp_unix = 5;
+}
+
+// HERA-024-SUB-0: tenant-scoped HASE harness co-evolution.
+enum HarnessComponentType {
+    HARNESS_COMPONENT_TYPE_UNSPECIFIED = 0;
+    HARNESS_COMPONENT_TYPE_GUIDANCE_PROMPT = 1;
+    HARNESS_COMPONENT_TYPE_GUIDANCE_MEMORY = 2;
+    HARNESS_COMPONENT_TYPE_GUIDANCE_RETRIEVAL = 3;
+    HARNESS_COMPONENT_TYPE_EVALUATOR_VALIDATOR = 4;
+    HARNESS_COMPONENT_TYPE_EVALUATOR_SCORER = 5;
+}
+
+enum HarnessReviewStatus {
+    HARNESS_REVIEW_STATUS_UNSPECIFIED = 0;
+    HARNESS_REVIEW_STATUS_PENDING = 1;
+    HARNESS_REVIEW_STATUS_APPROVED = 2;
+    HARNESS_REVIEW_STATUS_REJECTED_INTERFACE = 3;
+    HARNESS_REVIEW_STATUS_REJECTED_REGRESSION = 4;
+    HARNESS_REVIEW_STATUS_REJECTED_STALE = 5;
+    HARNESS_REVIEW_STATUS_SUPERSEDED = 6;
+}
+
+// File contents are deliberately not carried: the spec is a summary, and the
+// committed files live in the tenant harness folder.
+message HarnessCandidateSpec {
+    string candidate_id = 1;
+    string tenant_id = 2;
+    HarnessComponentType component_type = 3;
+    repeated string touched_files = 4;
+    float proof_of_concept_score = 5;
+    int32 mismatch_count = 6;
+    int64 timestamp_unix = 7;
+    HarnessReviewStatus review_status = 8;
+    string baseline_harness_id = 9;
+}
+
+message PhaseReviewReportSpec {
+    string phase_id = 1;
+    string tenant_id = 2;
+    string committed_harness_id = 3;
+    int32 cp_candidate_count = 4;
+    int32 mismatch_set_size = 5;
+    float average_adherence_score = 6;
+    bool is_committed = 7;
+    string committed_candidate_id = 8;
+    int32 adherence_sample_count = 9;
+    string committed_component_family = 10;
+}
+
+// HERA-024-SUB-1: distillation routing and fine-tune job specs.
+enum DistillationRoute {
+    DISTILLATION_ROUTE_UNSPECIFIED = 0;
+    DISTILLATION_ROUTE_LORA_ADAPTER = 1;
+    DISTILLATION_ROUTE_FULL_FINE_TUNE_REQUIRED = 2;
+    DISTILLATION_ROUTE_NO_UPDATE = 3;  // effective rank 0: nothing was learned
+}
+
+enum FineTuneJobStatus {
+    FINE_TUNE_JOB_STATUS_UNSPECIFIED = 0;
+    FINE_TUNE_JOB_STATUS_PENDING = 1;
+    FINE_TUNE_JOB_STATUS_CLAIMED = 2;
+    FINE_TUNE_JOB_STATUS_DONE = 3;
+    FINE_TUNE_JOB_STATUS_FAILED = 4;
+}
+
+// The spectrum is deliberately not carried; it stays in the job file.
+message FineTuneJobSpec {
+    string job_id = 1;
+    string tenant_id = 2;
+    string skill_id = 3;
+    string base_model_id = 4;
+    int32 effective_rank = 5;
+    // double, not float: job_id hashes the exact value, so a consumer must
+    // be able to recover it to recompute the id.
+    double energy_threshold = 6;
+    FineTuneJobStatus status = 7;
+    int64 created_at_unix = 8;
+    int64 updated_at_unix = 9;
+}
+
+// Optional numbers use proto3 `optional` so "not computed" differs from 0.
+message PromptThinningReportSpec {
+    string tenant_id = 1;
+    string prompt_path = 2;
+    repeated string skill_ids = 3;
+    int32 raw_chars = 4;
+    int32 thinned_chars = 5;
+    int32 raw_bytes = 6;
+    int32 thinned_bytes = 7;
+    optional int32 raw_tokens = 8;
+    optional int32 thinned_tokens = 9;
+    optional int64 recovered_kv_bytes = 10;
+    string candidate_id = 11;
+    bool shortlisted = 12;
+    string rejected_status = 13;  // "" unless shortlisting rejected the candidate
+    // True when the engine uses the default length-based validation score,
+    // under which a thinned (shorter) prompt can never commit.
+    bool requires_custom_validator = 14;
+}
+
+// HERA-024-SUB-2: teacher self-audit reports. Values are prefixed like every
+// other enum here: proto3 enum values share the package scope.
+enum AuditOutcome {
+    AUDIT_OUTCOME_UNSPECIFIED = 0;
+    AUDIT_OUTCOME_PASS = 1;
+    AUDIT_OUTCOME_SOFT_FAIL = 2;
+    AUDIT_OUTCOME_HARD_FAIL = 3;
+    AUDIT_OUTCOME_ABSTAIN = 4;
+}
+
+message TeacherAuditReportProto {
+    string insight_id = 1;  // sha256 hex of the candidate insight text
+    string tenant_id = 2;
+    string trajectory_pair_id = 3;
+    repeated string grounding_spans = 4;
+    // Unset when Stage 2 didn't run or couldn't measure; 0 is a real measurement.
+    optional float consistency_similarity = 5;
+    float self_confidence_score = 6;
+    AuditOutcome audit_outcome = 7;
+    string rejection_reason = 8;  // "" on PASS
+    int64 timestamp_unix = 9;
+    string session_id = 10;
+    string query_class = 11;
+}

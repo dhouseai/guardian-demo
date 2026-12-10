@@ -1,0 +1,24 @@
+# component: shared_mimo_hub
+# role: static_analysis_guardrail
+# consumes: none
+# produces: semgrep_lint_rules
+# db_role: none
+
+rules:
+  - id: block-mutable-defaults
+    pattern: "def $FUNC(..., $ARG=[], ...): ..."
+    message: "Protocol Violation: Mutable default arguments ([] or {}) are highly volatile. Initialize to None and check for None instead."
+    languages: [python]
+    severity: ERROR
+
+  - id: force-lobs-compliance
+    pattern: "len($VAR) > 4000"
+    message: "Compliance Check: Ensure any string length checks align with the $L_{obs} = 4000$ hard character truncation constraint."
+    languages: [python]
+    severity: WARNING
+
+  - id: block-raw-context-dialogue
+    pattern: "print(...)"
+    message: "Compliance Check: All structural state transitions must reside in the Canonical Workspace, not stdout/stderr log chatter."
+    languages: [python]
+    severity: WARNING

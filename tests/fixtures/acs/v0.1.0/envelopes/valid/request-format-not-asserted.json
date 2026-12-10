@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "method": "steps/userMessage",
+  "id": "t01-req-0001",
+  "params": {
+    "acs_version": "0.1.0",
+    "request_id": "not-a-uuid",
+    "timestamp": "not-a-timestamp",
+    "metadata": {
+      "agent_id": "t01-synthetic-agent",
+      "session_id": "not-a-uuid"
+    },
+    "payload": {}
+  }
+}

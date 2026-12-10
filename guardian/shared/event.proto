@@ -1,0 +1,26 @@
+// component: shared_mimo_hub
+// role: event_contract_schema
+// consumes: none
+// produces: event_protobuf_classes
+// db_role: none
+
+syntax = "proto3";
+package hera;
+
+message QueryIngestedEvent {
+    string query_id = 1;
+    string client_id = 2;
+    string raw_query = 3;
+    string timestamp = 4;
+    // P4-SEC F04: the verified caller that ingested it (query_api /ingest).
+    string tenant_id = 5;
+    string user_id = 6;
+}
+
+message AgentStateChangedEvent {
+    string query_id = 1;
+    string component_name = 2;
+    string previous_state = 3;
+    string new_state = 4;
+    string timestamp = 5;
+}

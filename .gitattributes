@@ -1,0 +1,10 @@
+# F16-T01: the vendored ACS v0.1.0 snapshot must stay byte-identical to the pinned
+# upstream blobs (LF), whatever core.autocrlf is set to. No other path is affected.
+specification/acs/v0.1.0/** -text
+# F16 §I.16: the vendored ACS v0.1.0 specification text (docs/spec at the same pin), likewise.
+specification/acs/v0.1.0-text/** -text
+# F16-T02: the vendored RFC 8785 test vectors are compared byte for byte (LF, as upstream).
+tests/fixtures/acs/rfc8785/** -text
+# D-4d: the licence texts the playground's site carries, byte for byte as read upstream
+# (playground/notices.py checks each SHA-256).
+playground/licences/** -text

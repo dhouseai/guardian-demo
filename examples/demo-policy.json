@@ -1,0 +1,20 @@
+{
+ "format": "guardian-policy-v2",
+ "policy_id": "demo-baseline",
+ "policy_version": "1",
+ "allowed_models": null,
+ "banned_models": [],
+ "tools": {
+  "control_arguments": {
+   "read_document": ["resource"],
+   "send_email": ["recipient", "resource"],
+   "notes": ["resource"]
+  },
+  "ingestion_tool": {
+   "steps/knowledgeRetrieval": "read_document",
+   "steps/memoryContextRetrieval": "notes"
+  },
+  "model_tools": {},
+  "trusted_only_stores": ["notes"]
+ }
+}

@@ -1,0 +1,21 @@
+guardian-demo
+Copyright 2026 Nolan Docherty
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This code is derived from the author's earlier private project. PROVENANCE.md
+describes how this repository was made from it.
+
+This repository also contains third-party material under its own licence:
+
+- specification/acs/v0.1.0/ and specification/acs/v0.1.0-text/: the schemas and
+  specification text of the Agent Control Standard (ACS) 0.1.0, under the MIT
+  License, Copyright (c) 2026 Agent Control Standard. See LICENSE.txt and
+  PROVENANCE.md in each folder.
+
+- tests/fixtures/acs/rfc8785/: the RFC 8785 (JSON Canonicalization Scheme) test
+  vectors, under the Apache License, Version 2.0, Copyright 2018 Anders Rundgren.
+  See LICENSE and PROVENANCE.md in that folder.
+
+The Python packages this code installs are not included here. Their licences are
+listed in THIRD_PARTY_LICENSES.md.

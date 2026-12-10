@@ -1,0 +1,49 @@
+{
+  "jsonrpc": "2.0",
+  "method": "wrapped:a2a-0.2/message/send",
+  "id": "t01-req-0002",
+  "params": {
+    "acs_version": "0.1.0",
+    "request_id": "00000000-0000-4000-8000-000000000002",
+    "timestamp": "2026-10-16T09:00:01Z",
+    "nonce": "t01-synthetic-nonce-0001",
+    "tenant_id": "t01-synthetic-tenant",
+    "metadata": {
+      "agent_id": "t01-synthetic-agent",
+      "agent_name": "T01 synthetic agent",
+      "session_id": "00000000-0000-4000-8000-0000000000a1",
+      "turn_id": "t01-turn-1",
+      "parent_turn_id": "t01-turn-0",
+      "session_state": {
+        "chain_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "environment": "development",
+      "platform": "t01-fixture",
+      "platform_version": "0.0.0",
+      "user_context": {
+        "user_id": "t01-synthetic-user",
+        "roles": [
+          "tester"
+        ],
+        "authentication_method": "none",
+        "x_t01_unknown": "ignored"
+      },
+      "x_t01_unknown_meta": {
+        "nested": 1
+      }
+    },
+    "payload": {
+      "tool": "synthetic.echo",
+      "arguments": {
+        "text": "hello"
+      }
+    },
+    "signature": {
+      "algorithm": "HMAC-SHA256",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "key_id": "t01-synthetic-key",
+      "x_t01_unknown": "ignored"
+    },
+    "x_t01_unknown_param": true
+  }
+}

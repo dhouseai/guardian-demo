@@ -1,0 +1,11 @@
+{
+  "name": "guardian-demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.3.4-3.12@sha256:4c12f5b63120240d923320ddc16fb8a386d4a5e35236f3d0b6e5c2c170355041",
+  "postCreateCommand": "python -m pip install --require-hashes --no-deps -r requirements-dev.txt",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "playground (python -I playground/serve_local.py)"
+    }
+  }
+}

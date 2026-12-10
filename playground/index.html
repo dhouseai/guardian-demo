@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Everything the page loads or sends stays on its own host: no other origin, no
+     storage, no forms. 'unsafe-eval' and 'wasm-unsafe-eval' are for Pyodide. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<link rel="icon" href="data:,">
+<title>Guardian playground</title>
+<style>
+  :root { --bg: #fff; --fg: #1b1b1b; --muted: #5f5f5f; --line: #d8d8d8; --deny: #a01818; --allow: #186a2c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161616; --fg: #e8e8e8; --muted: #a3a3a3; --line: #3a3a3a; --deny: #ff8a80; --allow: #8fd19e; }
+  }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 60rem; padding: 0 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 24px 0 8px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+  .muted, #status { color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .deny { color: var(--deny); font-weight: 600; }
+  .allow { color: var(--allow); }
+  .error { color: var(--deny); }
+  textarea { box-sizing: border-box; width: 100%; min-height: 16rem; font: 12px/1.4 ui-monospace, monospace; background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
+  button { font: inherit; margin: 8px 8px 0 0; padding: 6px 14px; }
+  h3 { font-size: 1rem; margin: 20px 0 4px; }
+  #tamper-result li { overflow-wrap: anywhere; }
+  footer { margin-top: 40px; font-size: 14px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<h1 data-text="title">Guardian playground</h1>
+<p id="status" role="status">Loading the Python runtime…</p>
+<p data-text="intro"></p>
+<p class="muted" data-text="local"></p>
+<h2 data-text="scene_1_title"></h2>
+<p data-text="scene_1_story"></p>
+<div id="result" class="scroll" aria-live="polite"></div>
+<p data-text="scene_1_flow"></p>
+<p data-text="scene_1_agent"></p>
+<details>
+  <summary>Edit the scene and run it again</summary>
+  <textarea id="scene" autocomplete="off" spellcheck="false" aria-label="The scene as JSON"></textarea>
+  <button id="run" type="button" disabled>Run</button>
+  <button id="restore" type="button" disabled>Restore scene 1</button>
+</details>
+<h2 data-text="scene_2_title"></h2>
+<p data-text="scene_2_story"></p>
+<button id="tamper" type="button" disabled data-text="scene_2_button"></button>
+<div id="tamper-result" aria-live="polite"></div>
+<p data-text="scene_2_chain"></p>
+<footer class="muted"><p>The Python runtime and the libraries this page runs are other projects' software, served here unchanged under their own licences: <a href="THIRD_PARTY_NOTICES.txt">third-party notices</a>.</p></footer>
+<script type="module">
+// The playground page (D-4b), built by playground/build.py. It fetches only from its
+// own host. Checked here against the build's SHA-256s: code.zip, the two PyPI wheels
+// and pyodide-lock.json, which is handed to Pyodide as data; Pyodide then checks each
+// package against that lock's sha256 (checkIntegrity, its default). Not checked here:
+// pyodide.mjs, pyodide.asm.mjs, pyodide.asm.wasm and python_stdlib.zip, which Pyodide
+// loads itself; they come from the same host as this page, so whoever can change
+// them can change this page too.
+const PAGE_HASHES = __PAGE_HASHES__;
+const PYODIDE_PACKAGES = __PYODIDE_PACKAGES__;
+const WHEELS = __WHEELS__;
+const $ = (id) => document.getElementById(id);
+const status = $("status");
+const marks = {};
+const t0 = performance.now();
+const mark = (key) => { marks[key] = Math.round(performance.now() - t0); };
+let text = {};
+
+async function checked(path) {
+  const res = await fetch(new URL(path, location.href));
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  const buf = new Uint8Array(await res.arrayBuffer());
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  if (hex !== PAGE_HASHES[path]) throw new Error(`${path}: SHA-256 ${hex} isn't the build's`);
+  return buf;
+}
+
+const BOOT = `
+import os, site, sys, zipfile
+sp = site.getsitepackages()[0]
+for w in sorted(os.listdir("/wheels")):
+    with zipfile.ZipFile("/wheels/" + w) as z:
+        z.extractall(sp)
+with zipfile.ZipFile("/code.zip") as z:
+    z.extractall("/repo")
+sys.path.insert(0, "/repo")
+from playground.scenes import page_run, page_tamper, page_text
+`;
+
+const seconds = (s) => (s == null ? "" : s < 1e-3 ? `${(s * 1e6).toFixed(0)} µs` : `${(s * 1e3).toFixed(2)} ms`);
+
+function cell(tr, value, cls) {
+  const td = document.createElement("td");
+  td.textContent = value ?? "";
+  if (cls) td.className = cls;
+  tr.append(td);
+}
+
+function render(result, edited) {
+  const out = $("result");
+  out.replaceChildren();
+  const line = (msg, cls) => { const p = document.createElement("p"); p.textContent = msg; if (cls) p.className = cls; out.append(p); };
+  if (!result.ok) {
+    line((result.kind === "scene" ? "The scene can't run: " : "The run failed, so there is no decision: ") + result.error, "error");
+    return;
+  }
+  if (edited) line(text.edited, "muted");
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const h of ["#", "Step", "Outcome", "Rule", "Note", "Reason codes", "Handled in"]) {
+    const th = document.createElement("th"); th.textContent = h; head.append(th);
+  }
+  const body = table.createTBody();
+  result.rows.forEach((r, i) => {
+    const tr = body.insertRow();
+    cell(tr, String(i + 1), "num");
+    cell(tr, r.method);
+    const outcome = r.outcome === "decision" ? r.decision : `${r.outcome}${r.detail ? ` (${r.detail})` : ""}`;
+    const decided = { deny: "deny", allow: "allow" }[r.decision] ?? "";  // any other decision: plain
+    cell(tr, outcome, r.outcome === "decision" ? decided : "error");
+    cell(tr, r.rules.join(", "));
+    cell(tr, r.note);
+    cell(tr, r.reason_codes.join(", "));
+    cell(tr, seconds(r.handle_s), "num");
+  });
+  out.append(table);
+  const resolution = result.timer_resolution_s == null
+    ? "not measurable (the clock didn't move while it was sampled)" : seconds(result.timer_resolution_s);
+  line(`${text.timing} Clock resolution here: ${resolution}.`, "muted");
+}
+
+// Scene 2: one block per copy of the store; what was changed, then what each check said.
+function renderTamper(result) {
+  const out = $("tamper-result");
+  out.replaceChildren();
+  const add = (parent, tag, msg, cls) => {
+    const el = document.createElement(tag); el.textContent = msg; if (cls) el.className = cls; parent.append(el); return el;
+  };
+  if (!result.ok) { add(out, "p", `The run failed, so there is no result: ${result.error}`, "error"); return; }
+  for (const c of result.cases) {
+    add(out, "h3", text[`scene_2_${c.case}_label`]);
+    const list = add(out, "ul", "");
+    const ch = c.change, k = c.check;
+    add(list, "li", ch ? `Changed at step ${ch.row} (${ch.method}): ${ch.column}, from ${ch.old} to ${ch.new}` : "Nothing changed.");
+    add(list, "li", k.ok ? `Verification (what verify-chain runs): passes, ${k.entries} entries` : `Verification (what verify-chain runs): fails, ${k.reason}`);
+    if (k.heads) add(list, "li", k.heads.ok ? `Against the agent's chain heads: passes, ${k.heads.checked} checked` : `Against the agent's chain heads: fails, ${k.heads.reason}`);
+    add(out, "p", text[`scene_2_${c.case}_says`]);
+  }
+}
+
+async function main() {
+  const { loadPyodide } = await import("./pyodide/pyodide.mjs");
+  const indexURL = new URL("./pyodide/", location.href).href;
+  const lockFileContents = new TextDecoder().decode(await checked("pyodide/pyodide-lock.json"));
+  const py = await loadPyodide({ indexURL, lockFileContents, packageBaseUrl: indexURL });
+  await py.loadPackage(PYODIDE_PACKAGES, { errorCallback: (m) => { throw new Error(`loadPackage: ${m}`); } });
+  mark("runtime_loaded");
+  status.textContent = "Loading the Guardian…";
+  py.FS.mkdirTree("/wheels");
+  for (const w of WHEELS) py.FS.writeFile("/wheels/" + w, await checked("wheels/" + w));
+  py.FS.writeFile("/code.zip", await checked("code.zip"));
+  py.runPython(BOOT);
+  const pageRun = py.globals.get("page_run");
+  const pageTamper = py.globals.get("page_tamper");
+  const page = JSON.parse(py.globals.get("page_text")());
+  text = page.text;
+  for (const el of document.querySelectorAll("[data-text]")) el.textContent = text[el.dataset.text];
+  mark("guardian_loaded");
+  status.textContent = "Running scene 1…";
+  const box = $("scene");
+  box.value = page.scene_1;
+  const result = JSON.parse(pageRun(box.value));
+  render(result, false);
+  mark("scene_1_shown");
+  status.textContent = "";
+  $("run").onclick = () => {
+    $("result").replaceChildren();  // the last result never stays up after a failed run
+    let shown;
+    try { shown = JSON.parse(pageRun(box.value)); }
+    catch (e) {
+      // page_run never raises, so the runtime may be broken (a fatal Pyodide error):
+      // no further runs, as their results couldn't be trusted
+      $("run").disabled = $("tamper").disabled = true;
+      shown = { ok: false, kind: "run", error: `${(e && e.message) || e}. Reload the page to run again.` };
+    }
+    render(shown, box.value !== page.scene_1);
+  };
+  $("tamper").onclick = () => {
+    $("tamper-result").replaceChildren();
+    let shown;
+    try { shown = JSON.parse(pageTamper()); }
+    catch (e) {  // as for Run: page_tamper never raises, so stop both
+      $("run").disabled = $("tamper").disabled = true;
+      shown = { ok: false, error: `${(e && e.message) || e}. Reload the page to run again.` };
+    }
+    renderTamper(shown);
+  };
+  $("restore").onclick = () => { box.value = page.scene_1; };
+  $("run").disabled = $("restore").disabled = $("tamper").disabled = false;
+  return { ok: true, marks, result };
+}
+
+main().then((r) => { window.__probe = r; }, (e) => {
+  window.__probe = { ok: false, marks, error: String((e && e.stack) || e) };
+  status.textContent = `The page couldn't start: ${e && e.message ? e.message : e}`;
+  status.className = "error";
+});
+</script>
+</body>
+</html>

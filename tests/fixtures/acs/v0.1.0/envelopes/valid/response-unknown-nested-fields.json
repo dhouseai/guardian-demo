@@ -1,0 +1,42 @@
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "result": {
+    "type": "final",
+    "acs_version": "0.1.0",
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "decision": "deny",
+    "reasoning": "Synthetic denial for the T01 fixture.",
+    "reason_codes": [
+      "pii_detected"
+    ],
+    "policy_references": [
+      {
+        "policy_id": "t01-policy",
+        "policy_version": "1",
+        "rule_id": "t01-rule"
+      }
+    ],
+    "policy_data": {
+      "t01": {
+        "field": "/arguments/text"
+      }
+    },
+    "cited_provenance_ids": [
+      "t01-prov-1"
+    ],
+    "chain_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "signature": {
+      "algorithm": "HMAC-SHA256",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "key_id": "t01-synthetic-key"
+    },
+    "metadata": {
+      "evaluator": "deterministic",
+      "evaluator_version": "t01",
+      "evaluation_duration_ms": 3,
+      "x_t01_unknown": "ignored"
+    },
+    "x_t01_unknown_result": "ignored"
+  }
+}

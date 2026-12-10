@@ -1,0 +1,44 @@
+# Editor settings, never committed (R-16).
+/.idea/
+
+*.egg-info/
+.eggs/
+build/
+dist/
+sdist/
+
+# Byte-compiled / optimized writes (Python runtimes)
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local virtual environment (Our Milestone 1 venv)
+.venv/
+venv/
+ENV/
+
+# Local testing & Static analysis caches
+.pytest_cache/
+.ruff_cache/
+.semgrep_cache/
+.import_linter_cache/
+
+# HERA Transactional temporary writes (POSIX atomicity fallbacks)
+*.tmp
+/memory/long_term/events.db
+/memory/long_term/events.db-wal
+/memory/long_term/events.db-shm
+# query_api's persisted state (query_api_state.STATE_FILE; runtime data).
+/memory/long_term/state.json
+# Local secrets: JWT signing keys and the .env that points at them (HERA-022).
+.env
+/secrets/
+# HERA-024-SUB-5-BUG-1-SUB-3: this machine's fit-check results (per machine, never shared).
+/memory/long_term/model_fit/
+# Git worktrees: local checkouts of other branches, never committed.
+/worktrees/
+/.claude/worktrees/
+# Every tenant's runtime data: ATDP sessions (HERA-023-SUB-0), workspaces, registry.db.
+/memory/long_term/tenants/
+# P4-SEC F10b: anonymous /query/stream sessions, outside tenants/ (runtime data).
+/memory/long_term/anonymous/

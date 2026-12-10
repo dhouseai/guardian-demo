@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "id": "t01-req-0002",
+  "result": {
+    "type": "final",
+    "acs_version": "0.1.0",
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "decision": "defer",
+    "reasoning": "Synthetic deferral for the T01 fixture.",
+    "defer_details": {
+      "reason": "low_confidence",
+      "resolution_method": "timeout",
+      "resolution_timeout_ms": 1000
+    }
+  }
+}

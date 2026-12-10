@@ -1,0 +1,19 @@
+{
+  "jsonrpc": "2.0",
+  "id": "t01-req-0002",
+  "result": {
+    "type": "final",
+    "acs_version": "0.1.0",
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "decision": "ask",
+    "reasoning": "Synthetic approval request for the T01 fixture.",
+    "ask_details": {
+      "approver": {
+        "type": "human",
+        "id": "t01-approver"
+      },
+      "question": "Proceed with the synthetic action?",
+      "timeout_seconds": 0
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": "t01-req-0001",
+  "result": {
+    "type": "progress",
+    "acs_version": "0.1.0",
+    "request_id": "00000000-0000-4000-8000-000000000001",
+    "decision": "allow"
+  }
+}

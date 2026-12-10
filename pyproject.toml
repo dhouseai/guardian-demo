@@ -1,0 +1,201 @@
+# component: repository
+# role: project_configuration
+# consumes: none
+# produces: package_metadata, pytest_ruff_and_import_contract_configuration
+# db_role: none
+
+[build-system]
+# setuptools 77 is the first to read PEP 639's license and license-files keys below. No
+# `wheel`: setuptools builds wheels itself (D-5b, R-81). The build is a check only, run
+# from requirements-build.txt without build isolation (ci.yml's package job); the
+# repository runs from a checkout, not from an installed wheel.
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guardian-demo"
+version = "0.1.0"
+description = "Demo of a fail-closed guardian that checks agent steps and keeps HMAC-chained records"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+# What guardian/ imports at module level (D-1c, R-12). The floors are the versions tested;
+# CI installs the hash-pinned Linux set in requirements-dev.txt instead. protobuf's ceiling:
+# the generated *_pb2 modules (gencode 7.35.0) need a 7.x runtime. jsonschema, referencing
+# and rfc8785 are the acs packages; install those exact versions with requirements-acs.txt.
+# email-validator isn't imported by name: pydantic's EmailStr (auth_api) loads it.
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "cryptography>=50.0.1",
+    "email-validator>=2.3.0",
+    "fastapi>=0.141.1",
+    "jsonschema>=4.25.1",
+    "protobuf>=7.36.1,<8",
+    "pydantic>=2.13.5",
+    "PyJWT>=2.13.0",
+    "redis>=8.1.0",
+    "referencing>=0.37.0",
+    "rfc8785>=0.1.4",
+]
+
+[project.optional-dependencies]
+# The test suite: fastapi.testclient needs httpx, and fakeredis runs the reservation and
+# lease Lua scripts (EVAL) only with its lua extra (lupa). Tested with pytest 9.1.1,
+# fakeredis 2.38.0, lupa 2.8 and httpx 0.28.1.
+test = ["pytest>=9.1.1", "fakeredis[lua]>=2.38.0", "httpx>=0.28.1"]
+# The fit check's GPU probes and the llama.cpp build choice (HERA-024-SUB-5-BUG-1)
+# import it lazily; without it they report "couldn't check". Tested with 13.615.71.
+# Install on the GPU machine that runs the model host: pip install -e ".[gpu]"
+gpu = ["nvidia-ml-py>=13"]
+# What the model host's client half (guardian/shared/model_host) and the fit check need on
+# the GPU machine: pip install -e ".[model-host]". redis: reservations, sessions and the
+# published budget. protobuf: the generated *_pb2 modules (gencode 7.35.0, so 7.35 or
+# later within 7.x); the fit registry's lock (guardian/shared/state_lock.py) imports none.
+# Both are core dependencies too. nvidia-ml-py: as the gpu extra. Tested with redis 8.1.0
+# and protobuf 7.36.1.
+model-host = ["redis>=8", "protobuf>=7.35,<8", "nvidia-ml-py>=13"]
+# The ACS wire primitives (guardian/shared/acs, P4-SEC F16-T02): rfc8785 is the RFC 8785
+# library (AD-8), jsonschema validates against the vendored ACS schemas (T02-6); the
+# other five are jsonschema's dependencies. The same exact pins as requirements-acs.txt,
+# without hashes (a test keeps the two equal); install them hash-checked, never through
+# this extra alone:
+#   python -m pip install --require-hashes -r requirements-acs.txt
+acs = [
+    "rfc8785==0.1.4",
+    "jsonschema==4.25.1",
+    "attrs==26.1.0",
+    "jsonschema-specifications==2025.9.1",
+    "referencing==0.37.0",
+    "rpds-py==2026.6.3",
+    'typing-extensions==4.16.0; python_version < "3.13"',
+]
+# import-linter for the import contracts below (DL-6, CT-42). The same exact pins as
+# requirements-lint.txt, without hashes; install them hash-checked, never through this
+# extra alone:
+#   python -m pip install --require-hashes -r requirements-lint.txt
+lint = [
+    "click==8.4.2",
+    "colorama==0.4.6",
+    "grimp==3.17",
+    "import-linter==2.15",
+    "markdown-it-py==4.2.0",
+    "mdurl==0.1.2",
+    "pygments==2.21.0",
+    "rich==15.0.0",
+    "typing-extensions==4.16.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["guardian*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*_pb2.py", "*_pb2.pyi"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I"]
+ignore = ["B008"] # Do not ignore mutable defaults (handled by Semgrep)
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+# D-1c: three import contracts, with no ignores; D-3b added the fourth. Run with: lint-imports
+# import-linter has no "everything except" form, so contract 1 names every other guardian
+# module; a test checks that the list covers guardian/shared (test_d1c_import_contracts.py).
+[tool.importlinter]
+root_packages = ["guardian"]
+
+[[tool.importlinter.contracts]]
+name = "The Guardian stands alone"
+type = "forbidden"
+source_modules = ["guardian.acs_guardian", "guardian.shared.acs"]
+forbidden_modules = [
+    "guardian.auth_api",
+    "guardian.browser",
+    "guardian.query_api",
+    "guardian.shared.acs_client",
+    "guardian.shared.model_fit",
+    "guardian.shared.model_host",
+    "guardian.shared.plugins",
+    "guardian.shared.points",
+    "guardian.shared.anonymous_session",
+    "guardian.shared.anonymous_storage",
+    "guardian.shared.anonymous_sweep",
+    "guardian.shared.anonymous_turn_bound",
+    "guardian.shared.atdp_logger",
+    "guardian.shared.atdp_paths",
+    "guardian.shared.auth_manager",
+    "guardian.shared.constants",
+    "guardian.shared.data_proxy",
+    "guardian.shared.event_broker",
+    "guardian.shared.event_pb2",
+    "guardian.shared.governed_inference",
+    "guardian.shared.gpu_lease",
+    "guardian.shared.hardware_leases",
+    "guardian.shared.hardware_reservations",
+    "guardian.shared.hardware_scheduler",
+    "guardian.shared.hardware_scheduler_queries",
+    "guardian.shared.jwt_key_config",
+    "guardian.shared.llm_client",
+    "guardian.shared.llm_endpoints",
+    "guardian.shared.llm_reservation",
+    "guardian.shared.llm_response",
+    "guardian.shared.mock_vram",
+    "guardian.shared.model_reservations",
+    "guardian.shared.path_lock",
+    "guardian.shared.protobuf_verifier",
+    "guardian.shared.query_api_state",
+    "guardian.shared.query_memory",
+    "guardian.shared.query_pipeline",
+    "guardian.shared.query_session",
+    "guardian.shared.query_stream_identity",
+    "guardian.shared.query_worker_hop",
+    "guardian.shared.redis_connection",
+    "guardian.shared.request_cancel",
+    "guardian.shared.runtime_build_identity",
+    "guardian.shared.safe_expression",
+    "guardian.shared.search_tools",
+    "guardian.shared.session_owner",
+    "guardian.shared.state_lock",
+    "guardian.shared.tenant_registration",
+    "guardian.shared.user_memory",
+    "guardian.shared.user_memory_notes",
+    "guardian.shared.user_memory_rules",
+    "guardian.shared.user_memory_store",
+    "guardian.shared.user_workspace_pb2",
+    "guardian.shared.verified_run",
+    "guardian.shared.vram_budget",
+    "guardian.shared.vram_scheduler",
+    "guardian.shared.wiki_writer",
+    "guardian.shared.workspace_provisioner",
+]
+
+[[tool.importlinter.contracts]]
+name = "The wire code doesn't depend on the server"
+type = "forbidden"
+source_modules = ["guardian.shared.acs"]
+forbidden_modules = ["guardian.acs_guardian"]
+
+[[tool.importlinter.contracts]]
+name = "The plug-in core doesn't know the Guardian"
+type = "forbidden"
+source_modules = ["guardian.shared.plugins", "guardian.shared.points"]
+forbidden_modules = [
+    "guardian.shared.acs_client",
+    "guardian.shared.acs",
+    "guardian.acs_guardian",
+]
+
+[[tool.importlinter.contracts]]
+name = "The browser mode uses no server and no client"
+type = "forbidden"
+source_modules = ["guardian.browser"]
+forbidden_modules = [
+    "guardian.acs_guardian.server",
+    "guardian.acs_guardian.__main__",
+    "guardian.shared.acs_client",
+]

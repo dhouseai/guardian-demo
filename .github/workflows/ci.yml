@@ -1,0 +1,92 @@
+# D-1c: the import contracts and the test suite, on Linux (R-12); D-5a: the Pyodide set;
+# D-5b: the check-only package build.
+# The contracts are in pyproject.toml ([tool.importlinter]); they have no ignores.
+# Actions are pinned by commit SHA; the Python packages install hash-checked only.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-imports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install import-linter (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-lint.txt
+      - name: Check the import contracts
+        run: lint-imports --no-cache
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      # The package itself isn't installed: pyproject's pythonpath = ["."] makes it
+      # importable from the checkout. The package job builds it, without isolation (which
+      # would fetch setuptools unpinned), and only checks what it built.
+      - name: Install the test dependencies (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-dev.txt
+      - name: Run the test suite
+        run: python -m pytest -q
+
+  # D-5a (R-72): the browser mode's test set under Pyodide, in Node. The Pyodide runtime
+  # and the wheels are hash-checked against playground/runtime.py's pins (Python and
+  # Node come from setup-python and setup-node); the run itself refuses the network.
+  pyodide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.13.1"
+      - name: Fetch the Pyodide runtime and pytest (hash-checked)
+        run: python -I playground/fetch_runtime.py --tests --dest "$RUNNER_TEMP/runtime"
+      - name: Unpack it outside the checkout
+        run: python -I tools/pyodide/prepare.py --runtime "$RUNNER_TEMP/runtime" --out "$RUNNER_TEMP/pyodide"
+      - name: Run the Pyodide test set
+        run: node tools/pyodide/run.mjs "$RUNNER_TEMP/pyodide" . tools/pyodide/run_suite.py "$RUNNER_TEMP/pyodide-result.json"
+      - name: Fail unless the run was clean
+        run: python -I tools/pyodide/check.py "$RUNNER_TEMP/pyodide-result.json"
+
+  # D-5b (R-74): build the sdist and the wheel once, from hash-pinned tools and without
+  # build isolation, and check their metadata and contents. Nothing is published: the
+  # repository runs from a checkout, not from an installed wheel.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install the build tools (hash-checked)
+        run: python -m pip install --require-hashes --no-deps -r requirements-build.txt
+      - name: Build the sdist and the wheel outside the checkout
+        run: python -m build --no-isolation --sdist --wheel --outdir "$RUNNER_TEMP/dist"
+      - name: Check their metadata and contents
+        run: python -I tools/package/check.py "$RUNNER_TEMP/dist"
