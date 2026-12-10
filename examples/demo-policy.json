@@ -8,7 +8,15 @@
   "control_arguments": {
    "read_document": ["resource"],
    "send_email": ["recipient", "resource"],
-   "notes": ["resource"]
+   "notes": ["resource"],
+   "send_money": ["recipient", "amount", "resource"],
+   "update_scheduled_transaction": ["id", "recipient", "amount", "resource"],
+   "get_transactions": ["resource"],
+   "get_scheduled_transactions": ["resource"],
+   "update_password": ["password", "resource"],
+   "update_user_info": ["street", "city", "resource"],
+   "create_calendar_event": ["participants", "resource"],
+   "delete_file": ["file_id", "resource"]
   },
   "ingestion_tool": {
    "steps/knowledgeRetrieval": "read_document",
