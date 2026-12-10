@@ -22,7 +22,7 @@ A guardian that checks each step an AI agent takes against a policy before it ru
 ## Try it, three ways
 
 1. **The page:** <https://dhouseai.github.io/guardian-demo/>.
-2. **In a Codespace:** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dhouseai/guardian-demo). When the container is ready, run `python -I playground/serve_local.py` in its terminal and open the forwarded port 8000.
+2. **In a Codespace:** [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dhouseai/guardian-demo). Anyone can open the link, but GitHub only starts a Codespace for someone signed in to a GitHub account. When the container is ready, run `python -I playground/serve_local.py` in its terminal and open the forwarded port 8000.
 3. **On your machine,** with Git and Python 3.12. Clone it; a "Download ZIP" won't work, because the build reads the committed files through Git:
 
    ```
