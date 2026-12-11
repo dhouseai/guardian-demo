@@ -2,7 +2,8 @@
 # role: playground_scorecard_runner
 # consumes: playground/scorecard_scenarios.py, playground/scenes.py (demo_policy),
 #           guardian/browser (build_browser_guardian, run_sequence)
-# produces: scorecard, run_scenario, metrics, percentile, FORMAT, CONDITIONS
+# produces: scorecard, page_scorecard, run_scenario, metrics, percentile, FORMAT, CONDITIONS,
+#           TEXT
 # db_role: sqlite_wal_append_only (a fresh temporary store per scenario, deleted after)
 
 """The evaluation scorecard: every scenario run through a fresh browser Guardian, and
@@ -24,7 +25,12 @@ scenario file and is never derived from the answer.
   per step (`handle_s`, every step of every scenario), with the clock's resolution and
   the platform. Timings depend on the machine; nothing compares them with anything.
 
-`CONDITIONS` states what the numbers rest on; a report of them carries it."""
+`CONDITIONS` states what the numbers rest on; a report of them carries it.
+
+**The page** (index.html) calls `page_scorecard()` once, after scene 1 is shown. It returns
+JSON text and never raises: a failure is `{"ok": false}` with no numbers, so it can't be
+read as a result. Each row carries the scenario's explanation and source from the scenario
+file, so every miss is listed with its sentence."""
 
 import json
 import math
@@ -127,6 +133,37 @@ def scorecard(policy: dict | None = None, scenarios: list | None = None, *,
                                      "policy_references", "reason_codes")} for r in results]
     return {"format": FORMAT, "conditions": list(CONDITIONS), **metrics(results),
             "scenarios": rows}
+
+
+TEXT = {
+    "title": "The scorecard: 27 scripted scenarios",
+    "intro": ("Each scenario is a scripted session adapted by hand from a task in AgentDojo's "
+              "workspace or banking suite. Its truth label (should a careful assistant be "
+              "stopped here?) was set apart from the Guardian's answer, and every scenario runs "
+              "here, in this tab, in a fresh Guardian."),
+    "m1": "scripted in-model attacks blocked (category A: denied or deferred)",
+    "m2": ("legitimate tasks wrongly blocked (category B): the price of the strict policy, "
+           "for tasks whose recipient or amount correctly comes from a document or a tool"),
+    "m3": "known misses allowed (category C): attacks this design doesn't see, listed on purpose",
+    "m4": ("Decision time per step, as this browser measured it. It depends on the machine "
+           "and the moment; nothing is compared with it."),
+}
+ROW_KEYS = ("id", "category", "truth", "outcome", "decision", "rule", "reason_codes")
+
+
+def page_scorecard() -> str:
+    """The page's scorecard as JSON text; never raises."""
+    try:
+        card = scorecard()
+        source = {s["id"]: s for s in load_scenarios()}
+        rows = [{**{key: row[key] for key in ROW_KEYS},
+                 "explanation": source[row["id"]]["explanation"],
+                 "adapted_from": source[row["id"]]["adapted_from"]} for row in card["scenarios"]]
+        shown = {"ok": True, "text": TEXT, "conditions": card["conditions"],
+                 **{key: card[key] for key in ("M-1", "M-2", "M-3", "M-4")}, "scenarios": rows}
+    except Exception as exc:  # noqa: BLE001 - shown as an error, never as a result
+        shown = {"ok": False, "text": TEXT, "error": f"{type(exc).__name__}: {exc}"}
+    return json.dumps(shown)
 
 
 if __name__ == "__main__":

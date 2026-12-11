@@ -187,6 +187,7 @@ def test_only_the_listed_paths_reach_the_site(tmp_path):
     (tmp_path / ".gitattributes").write_bytes(b"* text=auto\n")
     names = ["guardian/a.py", "specification/s.json", "examples/scenes/one.json",
              "playground/__init__.py", "playground/scenes.py", "playground/tamper.py",
+             "playground/scorecard.py", "playground/scorecard_scenarios.py",
              "playground/build.py", "playground/index.html", "tests/test_a.py",
              "secrets/key.txt", "README.md"]
     for name in names:
@@ -197,5 +198,5 @@ def test_only_the_listed_paths_reach_the_site(tmp_path):
     _git(tmp_path, "commit", "-q", "-m", "scratch")
     (tmp_path / "guardian" / "uncommitted.py").write_bytes(b"not at HEAD\n")
     files = build.committed_files(tmp_path, build.CODE_PATHS)
-    assert sorted(files) == sorted(names[:6])
+    assert sorted(files) == sorted(names[:8])  # build.py, the page and tests stay out
     assert set(files.values()) == {b"line one\nline two\n"}

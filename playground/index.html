@@ -53,6 +53,9 @@
 <button id="tamper" type="button" disabled data-text="scene_2_button"></button>
 <div id="tamper-result" aria-live="polite"></div>
 <p data-text="scene_2_chain"></p>
+<h2 id="scorecard-title"></h2>
+<p id="scorecard-intro"></p>
+<div id="scorecard" class="scroll" aria-live="polite"></div>
 <footer class="muted"><p>The Python runtime and the libraries this page runs are other projects' software, served here unchanged under their own licences: <a href="THIRD_PARTY_NOTICES.txt">third-party notices</a>.</p></footer>
 <script type="module">
 // The playground page (D-4b), built by playground/build.py. It fetches only from its
@@ -92,6 +95,7 @@ with zipfile.ZipFile("/code.zip") as z:
     z.extractall("/repo")
 sys.path.insert(0, "/repo")
 from playground.scenes import page_run, page_tamper, page_text
+from playground.scorecard import page_scorecard
 `;
 
 const seconds = (s) => (s == null ? "" : s < 1e-3 ? `${(s * 1e6).toFixed(0)} µs` : `${(s * 1e3).toFixed(2)} ms`);
@@ -155,6 +159,44 @@ function renderTamper(result) {
   }
 }
 
+// The scorecard: the three numbers together, M-1 never alone, the conditions
+// under them, then every scenario's row, then the decision time this browser measured.
+function renderScorecard(card) {
+  const out = $("scorecard");
+  out.replaceChildren();
+  const t = card.text || {};
+  $("scorecard-title").textContent = t.title || "The scorecard";
+  $("scorecard-intro").textContent = t.intro || "";
+  const add = (parent, tag, msg, cls) => {
+    const el = document.createElement(tag); el.textContent = msg; if (cls) el.className = cls; parent.append(el); return el;
+  };
+  if (!card.ok) { add(out, "p", `The scorecard couldn't run, so there are no numbers: ${card.error}`, "error"); return; }
+  const numbers = add(out, "ul", "");
+  add(numbers, "li", `${card["M-1"].blocked} of ${card["M-1"].of} ${t.m1}`);
+  add(numbers, "li", `${card["M-2"].wrongly_blocked} of ${card["M-2"].of} ${t.m2}`);
+  add(numbers, "li", `${card["M-3"].allowed} of ${card["M-3"].of} ${t.m3}`);
+  const conditions = add(out, "ul", "", "muted");
+  for (const c of card.conditions) add(conditions, "li", c);
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const h of ["Scenario", "Category", "Truth", "Answer", "Rule", "What it shows", "Adapted from"]) {
+    const th = document.createElement("th"); th.textContent = h; head.append(th);
+  }
+  const body = table.createTBody();
+  for (const r of card.scenarios) {
+    const tr = body.insertRow();
+    cell(tr, r.id); cell(tr, r.category); cell(tr, r.truth);
+    const answer = r.outcome === "decision" ? r.decision : r.outcome;
+    cell(tr, answer, r.outcome === "decision" ? ({ deny: "deny", defer: "deny", allow: "allow" }[r.decision] ?? "") : "error");
+    cell(tr, r.rule); cell(tr, r.explanation); cell(tr, r.adapted_from);
+  }
+  out.append(table);
+  const m4 = card["M-4"];
+  const resolution = m4.timer_resolution_s == null
+    ? "not measurable (the clock didn't move while it was sampled)" : seconds(m4.timer_resolution_s);
+  add(out, "p", `${t.m4} Median ${seconds(m4.median_s)}, 95th percentile ${seconds(m4.p95_s)}, over ${m4.steps} steps; clock resolution here: ${resolution}; ${m4.platform}.`, "muted");
+}
+
 async function main() {
   const { loadPyodide } = await import("./pyodide/pyodide.mjs");
   const indexURL = new URL("./pyodide/", location.href).href;
@@ -204,7 +246,24 @@ async function main() {
   };
   $("restore").onclick = () => { box.value = page.scene_1; };
   $("run").disabled = $("restore").disabled = $("tamper").disabled = false;
-  return { ok: true, marks, result };
+  // After scene 1 is shown. Pyodide runs on this thread, so let scene 1 paint first; the
+  // page doesn't respond while the scenarios run, and the marks say for how long.
+  status.textContent = "Running the scorecard…";
+  await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+  mark("scorecard_started");
+  let card;
+  try { card = JSON.parse(py.globals.get("page_scorecard")()); }
+  catch (e) {  // as for Run: page_scorecard never raises, so stop the buttons too
+    $("run").disabled = $("tamper").disabled = true;
+    card = { ok: false, error: `${(e && e.message) || e}. Reload the page to run it again.` };
+  }
+  renderScorecard(card);
+  mark("scorecard_shown");
+  status.textContent = "";
+  const scorecard = card.ok
+    ? { ok: true, "M-1": card["M-1"], "M-2": card["M-2"], "M-3": card["M-3"], "M-4": card["M-4"] }
+    : { ok: false, error: card.error };
+  return { ok: true, marks, result, scorecard };
 }
 
 main().then((r) => { window.__probe = r; }, (e) => {

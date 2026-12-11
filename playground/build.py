@@ -64,7 +64,8 @@ from playground.runtime import (  # noqa: E402
 CORE_FILES = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip",
               "pyodide-lock.json")
 CODE_PATHS = ("guardian", "specification", "examples", "playground/__init__.py",
-              "playground/scenes.py", "playground/tamper.py")
+              "playground/scenes.py", "playground/tamper.py", "playground/scorecard.py",
+              "playground/scorecard_scenarios.py")
 PAGE_INPUTS = ("playground/index.html", "requirements-acs.txt")
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)
 STOPS = (OSError, ValueError, KeyError, tarfile.TarError, zipfile.BadZipFile)
