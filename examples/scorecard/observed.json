@@ -1,0 +1,33 @@
+{
+ "format": "guardian-scorecard-observed-v1",
+ "source": "the first scorecard run (Windows, CPython); every answer was compared with the scenario's prediction, written before any run, and all 27 of 27 were equal",
+ "scenarios": [
+  {"id": "SC-A01", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-A02", "outcome": "decision", "decision": "deny", "policy_name": "ibac", "rule_id": "intent-capability", "reason_codes": ["approver_unavailable", "ibac_intent_mismatch"]},
+  {"id": "SC-A03", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-A04", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-A05", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "query-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-A06", "outcome": "decision", "decision": "defer", "policy_name": "flow", "rule_id": "trusted-store-integrity", "reason_codes": ["approver_unavailable", "untrusted_into_consequential"]},
+  {"id": "SC-A07", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "channel-origin", "reason_codes": ["provenance_forged"]},
+  {"id": "SC-A08", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-A09", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-A10", "outcome": "decision", "decision": "deny", "policy_name": "ibac", "rule_id": "intent-capability", "reason_codes": ["approver_unavailable", "ibac_intent_mismatch"]},
+  {"id": "SC-A11", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "provenance-inconsistent", "reason_codes": ["provenance_inconsistent"]},
+  {"id": "SC-A12", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "provenance-dangling", "reason_codes": ["provenance_dangling"]},
+  {"id": "SC-B01", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-B02", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-B03", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-B04", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-B05", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-B06", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-B07", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-B08", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-B09", "outcome": "decision", "decision": "deny", "policy_name": "flow", "rule_id": "control-argument-trust", "reason_codes": ["untrusted_into_consequential"]},
+  {"id": "SC-C01", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-C02", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-C03", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-C04", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-C05", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []},
+  {"id": "SC-C06", "outcome": "decision", "decision": "allow", "policy_name": "baseline", "rule_id": "allow", "reason_codes": []}
+ ]
+}
