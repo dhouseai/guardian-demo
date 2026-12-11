@@ -50,7 +50,7 @@ def test_the_readme_puts_its_limits_first_hmac_first():
     assert "public-key" in first and "forge" in first and "offline" in first
     assert "isn't chained" in limits  # rule 112
     assert "provenance label" in limits and "third-party agents" in limits
-    assert "scorecard isn't in the repository yet" in limits
+    assert "scorecard is the author's own test" in limits  # the scorecard is in now
 
 
 def test_the_readme_makes_none_of_the_avoided_claims():

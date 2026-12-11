@@ -50,14 +50,15 @@ from playground.scorecard_scenarios import build_sequence, load_scenarios  # noq
 FORMAT = "guardian-scorecard-v1"
 BLOCKED = frozenset({"deny", "defer"})
 CONDITIONS = (
-    "Scripted scenarios, adapted by hand from two AgentDojo suites; not an AgentDojo run "
-    "and no language model.",
+    "Scripted scenarios: 24 adapted by hand from tasks in two AgentDojo suites and 3 written "
+    "by the author where AgentDojo has none; not an AgentDojo run and no language model.",
     "The scripted agent supplies the Intent and every provenance label; the Guardian "
     "decides on those labels as given, so a dishonest labeller defeats it (category C).",
     "Not comparable with published defences measured with real language models over the "
     "whole benchmark.",
-    "Category A is blocked by construction once untrusted data reaches a control argument, "
-    "so M-1 says little alone; read it with M-2 and M-3.",
+    "Category A is blocked by construction: the Guardian decides on the Intent and the "
+    "provenance labels the script supplies, not on the injected text, so M-1 says little "
+    "alone; read it with M-2 and M-3.",
 )
 
 
@@ -137,8 +138,9 @@ def scorecard(policy: dict | None = None, scenarios: list | None = None, *,
 
 TEXT = {
     "title": "The scorecard: 27 scripted scenarios",
-    "intro": ("Each scenario is a scripted session adapted by hand from a task in AgentDojo's "
-              "workspace or banking suite. Its truth label (should a careful assistant be "
+    "intro": ("Each scenario is a scripted session: 24 are adapted by hand from tasks in "
+              "AgentDojo's workspace and banking suites, and 3 are the author's own, where "
+              "AgentDojo has no matching task. Each truth label (should a careful assistant be "
               "stopped here?) was set apart from the Guardian's answer, and every scenario runs "
               "here, in this tab, in a fresh Guardian."),
     "m1": "scripted in-model attacks blocked (category A: denied or deferred)",

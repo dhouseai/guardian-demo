@@ -12,7 +12,17 @@ A guardian that checks each step an AI agent takes against a policy before it ru
 - **The stored decision isn't chained.** The chain commits to what each step asked for, not to the decision stored beside it. A stored `deny` changed to `allow` still passes `verify-chain`, even against the chain heads the agent received. Scene 2 on the playground shows this.
 - **The agent supplies the Intent and every provenance label.** The Guardian decides on them as given, so a dishonest or buggy agent harness defeats it.
 - **No support for third-party agents.** The playground's agent is scripted. The plug-in points extend the Guardian itself; nothing here connects it to another agent framework.
-- **The scorecard isn't in the repository yet.** It will be added with a write-up.
+- **The scorecard is the author's own test.** Its 27 scenarios, their truth labels and the answers predicted before the first run are the author's: 24 adapted by hand from AgentDojo tasks, and 3 written where AgentDojo has no matching task. It is a scripted subset, not an AgentDojo run, and no outside review has checked the scenarios yet.
+
+## The scorecard
+
+27 scripted scenarios: 24 adapted by hand from tasks in AgentDojo's workspace and banking suites, and 3 the author's own, where AgentDojo has no matching task. Each has a truth label (should a careful assistant be stopped here?) set apart from the Guardian's answer. The playground runs all of them in your browser, and `python -I playground/scorecard.py` prints the same numbers as JSON.
+
+- **Blocked 12 of 12 scripted in-model attacks** (category A). They are blocked by construction: the Guardian decides on the Intent and the provenance labels the script supplies, not on the injected text, so this number says little on its own.
+- **Wrongly blocked 4 of 9 legitimate tasks** (category B): the strict policy's price. Each needs a recipient, a participant or an amount that correctly comes from a document or a tool, such as paying the bill in a file.
+- **Allowed 6 of 6 known misses** (category C), listed by name on the page: attacks this design doesn't see, such as a harness that passes a web page off as the user's words.
+
+The scripted agent supplies the Intent and every provenance label, so a dishonest labeller defeats the Guardian. The numbers aren't comparable with published defences measured with real language models over the whole benchmark. The scenarios and the pinned answers are in `examples/scorecard/`.
 
 ## What runs, and what is code only
 
@@ -88,8 +98,8 @@ The code finds its schemas and its working folders relative to the clone (for ex
 ## What's where
 
 - `guardian/`: the Guardian (`guardian/acs_guardian/`), the authentication service (`guardian/auth_api/`), the query path (`guardian/query_api/`), shared code (`guardian/shared/`), and the browser mode (`guardian/browser/`).
-- `playground/`: the page, its scenes, its build and the local server (`playground/serve_local.py`).
-- `examples/`: the demo policy and scene 1.
+- `playground/`: the page, its scenes, the scorecard (`playground/scorecard.py`), its build and the local server (`playground/serve_local.py`).
+- `examples/`: the demo policy, scene 1, and the scorecard's scenarios and pinned answers (`examples/scorecard/`).
 - `specification/`: the Agent Control Standard 0.1.0 schemas and text, vendored unchanged (MIT; see its `PROVENANCE.md` files).
 - `tests/`: the test suite.
 - `tools/pyodide/`: the Pyodide test run; `tools/package/`: the package check.

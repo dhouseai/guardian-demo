@@ -16,7 +16,7 @@ Many comments and docstrings here cite short IDs such as `AD-4`, `F16-T03`, `CT-
 | `P4-SEC` | Phase 4's security workstream. `Fnn` (`F01` to `F17`, `F10b`) is one of its findings; `F16` is the one that built the ACS Guardian |
 | `GAP-nn` | A row of the security workstream's coverage-gap list |
 | `S1-nn`, `S2-nn` (with a letter, such as `S2-04a`) | A step of the delivery roadmap's Stage 1 (specifications) or Stage 2 (the code split into packages) |
-| `D-0`, `D-1a` to `D-1d`, `D-2` | The steps that made this repository from the original project (see `PROVENANCE.md`) |
+| `D-0` to `D-6` (with a letter, such as `D-1a` or `D-5c`), `SCR-1a` to `SCR-4` | The steps that made this repository from the original project (`D-0` to `D-2`, see `PROVENANCE.md`), then added its browser mode, playground and publishing (`D-3` to `D-6`) and its scorecard (`SCR-1a` to `SCR-4`) |
 
 ## Decisions
 
@@ -29,7 +29,9 @@ Many comments and docstrings here cite short IDs such as `AD-4`, `F16-T03`, `CT-
 | `Qn`, `Q-n` | A numbered question that the owner settled. `Phase 3 Q1` to `Q4` are Phase 3's questions (the VRAM budget, the tier, model identity, weight checks); `Q10`, `Q17` and `Q21` are later ones (the Guardian as its own OS user, anonymous storage, the pinned build) |
 | `Dn`, `D-nn` | A decision of the ticket or phase the comment names (for example `D13`: llama.cpp everywhere; `D-09`: the live model roles) |
 | `S4-Dn`, `S5-Dn` | A decision of Phase 4's step 4 (verified runs) or step 5 (session ownership) |
-| `R-n` | A decision row of this repository's own preparation (`R-1` to `R-34`) |
+| `R-n` | A decision row of this repository's own preparation (`R-1` to `R-81`) |
+| `W-n` | A wording rule of the scorecard's design (`W-1` to `W-4`); `W-4`: say that the scripted agent supplies the Intent and every provenance label |
+| `U2-n` | A decision row of the runner-pool and tenancy specification (`S1-03c`), recorded under `CT-30` (for example `CT-30 U2-4`: the defaults at Community) |
 | `Rn` | A rule of the GPU-lease design (for example `R3`: the maximum hold; `R4`: finish the work and flag it) |
 | `An` (`A2`, `A6`, `A7`) | An item from a milestone's close-out list |
 
