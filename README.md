@@ -27,7 +27,7 @@ The scripted agent supplies the Intent and every provenance label, so a dishones
 ## What runs, and what is code only
 
 - **Runs:** the Guardian in the browser (the playground, under Pyodide), and under CPython in a Codespace or on your machine, where the test suite runs it, including its HTTP server on `127.0.0.1`.
-- **Code only:** the query path in `guardian/query_api/`, which needs a GPU, llama-server and Redis. An earlier version of it ran live on WSL2 in October 2026, in the original project this repository comes from, with the Guardian as its own OS user. This repository's own commit hasn't been run that way. A write-up with the details will be linked here.
+- **Code only:** the query path in `guardian/query_api/`, which needs a GPU, llama-server and Redis. An earlier version of it ran live on WSL2 in October 2026, in the original project this repository comes from, with the Guardian as its own OS user. This repository's own commit hasn't been run that way. The [write-up](docs/write-up.md) has the details.
 
 ## Try it, three ways
 

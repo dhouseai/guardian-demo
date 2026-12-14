@@ -47,6 +47,8 @@ DEVCONTAINER = ("reads .devcontainer/devcontainer.json, which the Pyodide run do
                 "copy; the dev container is a CPython environment (D-5b)")
 README_PATHS = ("checks files under docs/, tools/ and .github/, which the Pyodide run "
                 "doesn't copy; the README's text is checked under Pyodide too (D-5c)")
+WRITE_UP = ("reads docs/write-up.md, which the Pyodide run doesn't copy; the README and "
+            "PROVENANCE.md checks run under Pyodide too (D-6b)")
 
 COLLECT_IGNORE = {
     "unit/acs_client/test_p4_sec_f16_failure_cases.py": QUERY_PATH,
@@ -211,6 +213,20 @@ SKIP = {
         README_PATHS,
     "tests/unit/demo_page/test_d5c_readme.py::test_the_screenshot_is_a_small_png":
         README_PATHS,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_the_write_up_has_its_nine_sections_limits_first":
+        WRITE_UP,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_the_write_ups_numbers_are_the_pinned_answers":
+        WRITE_UP,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_every_table_row_is_the_scenario_files_row":
+        WRITE_UP,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_the_attacks_number_never_stands_alone_and_the_conditions_are_stated":
+        WRITE_UP,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_the_write_up_makes_none_of_the_avoided_claims":
+        WRITE_UP,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_the_write_up_cites_no_id_the_glossary_doesnt_cover":
+        WRITE_UP,
+    "tests/unit/demo_page/test_d6b_writeup.py::test_every_path_and_link_the_write_up_names_exists":
+        WRITE_UP,
 }
 
 

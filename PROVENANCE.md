@@ -1,6 +1,6 @@
 # Provenance
 
-This repository holds a guardian that checks an agent's steps against a policy and keeps HMAC-chained records of what it decided, with the parts it needs to run as a demo. The code was written by Nolan Docherty and comes from the author's earlier private project. It is published under the Apache License, Version 2.0 (`LICENSE`, `NOTICE`).
+This repository holds a guardian that checks an agent's steps against a policy and keeps a SHA-256 hash-chained record of the steps, whose chain heads travel in HMAC-signed replies, with the parts it needs to run as a demo. The code was written by Nolan Docherty with an AI coding assistant (Claude Code): the author set the design, made every recorded decision, set the gates and checked the results. It comes from the author's earlier private project. It is published under the Apache License, Version 2.0 (`LICENSE`, `NOTICE`).
 
 ## How the repository was made
 

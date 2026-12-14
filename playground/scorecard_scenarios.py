@@ -20,8 +20,9 @@ first; run_sequence adds the handshake, sessionStart from the scenario's Intent,
 sessionEnd). Into the steps it puts only the turn id (every step's, and turnStart's
 payload) and request ids (each toolCallRequest's, and the matching toolCallResult's
 `request_id_ref`). **It never adds, removes or changes an argument value or a
-provenance label;** a scenario that already carries a turn or request id is refused,
-so nothing the file says is overwritten."""
+provenance label;** `check_document` (and so `load_scenarios`) refuses a scenario that
+already carries a turn or request id, so nothing the file says is overwritten.
+`build_sequence` doesn't check again: give it checked scenarios."""
 
 import copy
 import json
